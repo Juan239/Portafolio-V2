@@ -1,28 +1,88 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import Socials from '../components/Socials.astro';
-
 import { getCollection } from 'astro:content';
 
 const posts = (await getCollection('blog')).sort((a, b) => b.data.id - a.data.id);
+
+function parseFecha(fecha: string): Date {
+  const [day, month, year] = fecha.split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
+
+const fullDateFormatter = new Intl.DateTimeFormat('es-CL', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
+
+function getExcerpt(body: string | undefined, maxLength = 95): string {
+  if (!body) return '';
+  const cleaned = body
+    .replace(/```[\s\S]*?```/g, '')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/<[^>]+>/g, '')
+    .replace(/[#*_>`]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (cleaned.length <= maxLength) return cleaned;
+  const truncated = cleaned.slice(0, maxLength);
+  const lastSpace = truncated.lastIndexOf(' ');
+  return `${(lastSpace > 0 ? truncated.slice(0, lastSpace) : truncated).trimEnd()}…`;
+}
 ---
 
 <Layout>
-  <h1 class="text-4xl lg:text-6xl font-bold text-left pt-14 pb-3">Blog</h1>
+  <main class="pt-14 pb-8">
+    <header class="pb-6">
+      <h1 class="text-4xl lg:text-6xl font-bold tracking-tight text-light-primario dark:text-dark-primario [text-wrap:balance]">
+        Blog
+      </h1>
+    </header>
 
-  <div class="flex flex-col gap-4 mt-4">
-    {posts.map((post) => {
-      const { data } = post;
-      const { id, fecha, titulo } = data;
+    {posts.length === 0 ? (
+      <p class="py-16 text-light-secundario dark:text-dark-secundario">
+        Aún no hay publicaciones disponibles.
+      </p>
+    ) : (
+      <ul
+        aria-label="Publicaciones"
+        class="divide-y divide-light-primario/10 dark:divide-dark-primario/10"
+      >
+        {posts.map((post) => {
+          const parsedDate = parseFecha(post.data.fecha);
+          const excerpt = getExcerpt(post.body, 95);
 
-      return (
-        <a href={`/blog/${id}`} class="text-light-primario dark:text-dark-primario hover:underline border-2 border-light-primario/50 dark:border-dark-primario/50 *:hover:border-light-primario dark:*:hover:border-dark-primario p-4 rounded-lg transition duration-300 hover:scale-105">
-          <h2 class="text-2xl font-semibold">{titulo}</h2>
-          <p class="text-light-secundario dark:text-dark-secundario text-sm">{fecha}</p>
-        </a>
-      );
-    })}
-  </div>
+          return (
+            <li>
+              <a
+                href={`/blog/${post.data.id}`}
+                class="group flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-2 sm:gap-6 py-4 px-3 -mx-3 rounded-lg hover:bg-light-primario/[0.04] dark:hover:bg-dark-primario/[0.04] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primario dark:focus-visible:ring-dark-primario"
+              >
+                <div class="min-w-0 max-w-2xl">
+                  <h2 class="text-lg lg:text-xl font-semibold text-light-primario dark:text-dark-primario transition-transform duration-200 group-hover:translate-x-1">
+                    {post.data.titulo}
+                  </h2>
+                  {excerpt && (
+                    <p class="mt-1.5 text-sm text-light-secundario dark:text-dark-secundario leading-relaxed line-clamp-2">
+                      {excerpt}
+                    </p>
+                  )}
+                </div>
+                <time
+                  datetime={parsedDate.toISOString().slice(0, 10)}
+                  class="text-xs sm:text-sm text-light-secundario dark:text-dark-secundario tabular-nums shrink-0"
+                >
+                  {fullDateFormatter.format(parsedDate)}
+                </time>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    )}
+  </main>
 
   <Socials />
 </Layout>
