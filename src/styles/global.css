@@ -2,13 +2,32 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  color-scheme: light;
+  --grid-line-color: rgba(15, 23, 42, 0.08);
+}
+
+:root.dark {
+  color-scheme: dark;
+  --grid-line-color: rgba(229, 231, 235, 0.08);
+}
+
+.bg-grid-top {
+  background-image:
+    linear-gradient(to right, var(--grid-line-color) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line-color) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.5) 45%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.5) 45%, transparent 100%);
+}
+
 body {
   opacity: 0;
   animation: fadeIn 0.8s ease-out forwards;
 }
 
 @keyframes fadeIn {
-  from{
+  from {
     opacity: 0.01;
   }
   to {
@@ -16,7 +35,14 @@ body {
   }
 }
 
-
 .page-fade {
   animation: fadeIn 0.5s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body,
+  .page-fade {
+    opacity: 1;
+    animation: none;
+  }
 }
